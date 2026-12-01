@@ -10,24 +10,26 @@
 		<module>java-util</module>
 		<module>kotlin-util</module>
 
-<!--		<module>advent-of-code-2015</module>-->
-<!--		<module>advent-of-code-2016</module>-->
-<!--		<module>advent-of-code-2017</module>-->
-<!--		<module>advent-of-code-2018</module>-->
-<!--		<module>advent-of-code-2019</module>-->
-<!--		<module>advent-of-code-2020</module>-->
-<!--		<module>advent-of-code-2021</module>-->
-<!--		<module>advent-of-code-2022</module>-->
-<!--		<module>advent-of-code-2023</module>-->
-<!--		<module>advent-of-code-2024</module>-->
-		<module>advent-of-code-2025</module>
+		<!--		<module>advent-of-code-2015</module>-->
+		<!--		<module>advent-of-code-2016</module>-->
+		<!--		<module>advent-of-code-2017</module>-->
+		<!--		<module>advent-of-code-2018</module>-->
+		<!--		<module>advent-of-code-2019</module>-->
+		<!--		<module>advent-of-code-2020</module>-->
+		<!--		<module>advent-of-code-2021</module>-->
+		<!--		<module>advent-of-code-2022</module>-->
+		<!--		<module>advent-of-code-2023</module>-->
+		<!--		<module>advent-of-code-2024</module>-->
+		<!--		<module>advent-of-code-2025</module>-->
+		<module>advent-of-code-2026</module>
+		<!--		<module>zelf</module>-->
 	</modules>
 
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 		<maven.compiler.target>25</maven.compiler.target>
 		<maven.compiler.source>25</maven.compiler.source>
-		<kotlin.version>2.2.21</kotlin.version>
+		<kotlin.version>2.4.21</kotlin.version>
 		<kotlinx-coroutines.version>1.10.2</kotlinx-coroutines.version>
 
 		<commons-codec.version>1.20.0</commons-codec.version>
@@ -112,6 +114,20 @@
 		</dependencies>
 	</dependencyManagement>
 
+	<dependencies>
+		<dependency>
+			<groupId>org.jetbrains.kotlin</groupId>
+			<artifactId>kotlin-stdlib</artifactId>
+			<version>${kotlin.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>org.jetbrains.kotlin</groupId>
+			<artifactId>kotlin-test</artifactId>
+			<version>${kotlin.version}</version>
+			<scope>test</scope>
+		</dependency>
+	</dependencies>
+
 	<build>
 		<pluginManagement>
 			<plugins>
@@ -119,8 +135,9 @@
 					<groupId>org.jetbrains.kotlin</groupId>
 					<artifactId>kotlin-maven-plugin</artifactId>
 					<version>${kotlin.version}</version>
+					<extensions>true</extensions>
 					<configuration>
-						<jvmTarget>17</jvmTarget>
+						<jvmTarget>${maven.compiler.target}</jvmTarget>
 					</configuration>
 					<executions>
 						<execution>
@@ -128,6 +145,13 @@
 							<phase>compile</phase>
 							<goals>
 								<goal>compile</goal>
+							</goals>
+						</execution>
+						<execution>
+							<id>test-compile</id>
+							<phase>test-compile</phase>
+							<goals>
+								<goal>test-compile</goal>
 							</goals>
 						</execution>
 					</executions>
