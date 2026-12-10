@@ -1,4 +1,4 @@
-package eu.janvdb.aoc2025.day06
+package eu.janvdb.aoc2026.day06
 
 import eu.janvdb.aocutil.kotlin.point2d.Point2D
 import eu.janvdb.aocutil.kotlin.readLines
