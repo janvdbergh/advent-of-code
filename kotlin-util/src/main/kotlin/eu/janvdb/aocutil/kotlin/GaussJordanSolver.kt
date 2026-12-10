@@ -13,12 +13,12 @@ data class GaussJordanSolver(val equations: List<Equation>) {
         var currentRow = 0
         while (currentRow < equations.size) {
             var swapRow = currentRow
-            while (swapRow < equations.size && matrix.get(swapRow, currentRow) == FractionalNumber.ZERO) swapRow++
+            while (swapRow < equations.size && matrix[swapRow, currentRow] == FractionalNumber.ZERO) swapRow++
             if (swapRow != equations.size) {
                 matrix.swapRows(currentRow, swapRow)
             } else {
                 var swapColumn = currentRow
-                while (swapColumn < nameMapping.size && matrix.get(currentRow, swapColumn) == FractionalNumber.ZERO) swapColumn++
+                while (swapColumn < nameMapping.size && matrix[currentRow, swapColumn] == FractionalNumber.ZERO) swapColumn++
                 if (swapColumn == nameMapping.size) break
 
                 val name1 = nameMapping.filter { it.value == currentRow }.keys.first()
@@ -29,15 +29,15 @@ data class GaussJordanSolver(val equations: List<Equation>) {
                 matrix.swapColumns(currentRow, swapColumn)
             }
 
-            val value = matrix.get(currentRow, currentRow)
+            val value = matrix[currentRow, currentRow]
             matrix.updateRow(currentRow) { it / value }
 
             for (row in equations.indices) {
                 if (row == currentRow) continue
-                val pivotValue = matrix.get(row, currentRow)
+                val pivotValue = matrix[row, currentRow]
                 if (pivotValue == FractionalNumber.ZERO) continue
                 for (col in currentRow until nameMapping.size + 1) {
-                    matrix.set(row, col, matrix.get(row, col) - pivotValue * matrix.get(currentRow, col))
+                    matrix[row, col] = matrix[row, col] - pivotValue * matrix[currentRow, col]
                 }
             }
 
@@ -46,15 +46,15 @@ data class GaussJordanSolver(val equations: List<Equation>) {
 
         return nameMapping
             .filter { it.value < currentRow }
-            .map { Pair(it.key, matrix.get(it.value, nameMapping.size)) }
+            .map { Pair(it.key, matrix[it.value, nameMapping.size]) }
             .toMap()
     }
 
-    private fun createGaussianMatrix(nameMapping: Map<String, Int>): Matrix<FractionalNumber> {
-        val matrix = Matrix.of(names.size + 1, equations.size, FractionalNumber.of(0))
+    private fun createGaussianMatrix(nameMapping: Map<String, Int>): MutableMatrix<FractionalNumber> {
+        val matrix = MutableMatrix.of(names.size + 1, equations.size, FractionalNumber.of(0))
         equations.forEachIndexed { index, (val coefficients, val value) ->
-            coefficients.forEach { (key, value) -> matrix.set(index, nameMapping[key]!!, value) }
-            matrix.set(index, names.size, value)
+            coefficients.forEach { (key, value) -> matrix[index, nameMapping[key]!!] = value }
+            matrix[index, names.size] = value
         }
         return matrix
     }

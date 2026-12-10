@@ -2,6 +2,8 @@ package eu.janvdb.aocutil.kotlin
 
 import java.util.*
 
+private const val LARGE_VALUE = Int.MAX_VALUE / 2
+
 fun <P, M> findShortestPath(
 	start: P,
 	endFunction: (P) -> Boolean,
@@ -9,13 +11,11 @@ fun <P, M> findShortestPath(
 	expectedCostRemainingFunction: (P) -> Int,
 	maxLength: Int = Int.MAX_VALUE
 ): ShortestPathState<P, M>? {
-	val comparator = Comparator.comparingInt<ShortestPathState<P, M>> {
-		val x = expectedCostRemainingFunction.invoke(it.state)
-		it.cost + x
-	}
-	val openList = PriorityQueue(comparator)
-
-	return findShortestPaths(start, endFunction, openList, neighboursFunction, false, maxLength).firstOrNull()
+	val openList = PriorityQueue<ShortestPathState<P, M>>(compareBy { it.estimatedTotalCost })
+	return findShortestPaths(
+		start, endFunction, openList, neighboursFunction,
+		expectedCostRemainingFunction, collectAllResults = false, maxLength = maxLength
+	).firstOrNull()
 }
 
 fun <P, M> findShortestPath(
@@ -23,20 +23,19 @@ fun <P, M> findShortestPath(
 	end: P,
 	neighboursFunction: (P) -> Sequence<ShortestPathMove<P, M>>,
 	maxLength: Int = Int.MAX_VALUE
-): ShortestPathState<P, M>? {
-	val openList = LinkedList<ShortestPathState<P, M>>()
-	return findShortestPaths(start, { it: P -> it == end }, openList, neighboursFunction, false, maxLength).firstOrNull()
-}
+): ShortestPathState<P, M>? = findShortestPath(start, { it == end }, neighboursFunction, maxLength)
 
 fun <P, M> findShortestPath(
 	start: P,
 	endFunction: (P) -> Boolean,
 	neighboursFunction: (P) -> Sequence<ShortestPathMove<P, M>>,
 	maxLength: Int = Int.MAX_VALUE
-
 ): ShortestPathState<P, M>? {
-	val openList = LinkedList<ShortestPathState<P, M>>()
-	return findShortestPaths(start, endFunction, openList, neighboursFunction, false, maxLength).firstOrNull()
+	val openList = ArrayDeque<ShortestPathState<P, M>>()
+	return findShortestPaths(
+		start, endFunction, openList, neighboursFunction,
+		{ 0 }, collectAllResults = false, maxLength = maxLength
+	).firstOrNull()
 }
 
 fun <P, M> findShortestPaths(
@@ -45,8 +44,11 @@ fun <P, M> findShortestPaths(
 	neighboursFunction: (P) -> Sequence<ShortestPathMove<P, M>>,
 	maxLength: Int = Int.MAX_VALUE
 ): List<ShortestPathState<P, M>> {
-	val openList = LinkedList<ShortestPathState<P, M>>()
-	return findShortestPaths(start, endFunction, openList, neighboursFunction, true, maxLength)
+	val openList = ArrayDeque<ShortestPathState<P, M>>()
+	return findShortestPaths(
+		start, endFunction, openList, neighboursFunction,
+		{ 0 }, collectAllResults = true, maxLength = maxLength
+	)
 }
 
 fun <P, M> findShortestPaths(
@@ -54,57 +56,64 @@ fun <P, M> findShortestPaths(
 	end: P,
 	neighboursFunction: (P) -> Sequence<ShortestPathMove<P, M>>,
 	maxLength: Int = Int.MAX_VALUE
-): List<ShortestPathState<P, M>> {
-	val openList = LinkedList<ShortestPathState<P, M>>()
-	return findShortestPaths(start, { it: P -> it == end }, openList, neighboursFunction, true, maxLength)
-}
-
-private const val LARGE_VALUE = Int.MAX_VALUE / 2
+): List<ShortestPathState<P, M>> = findShortestPaths(start, { it == end }, neighboursFunction, maxLength)
 
 private fun <P, M> findShortestPaths(
 	start: P,
 	endFunction: (P) -> Boolean,
 	pointsToVisit: Queue<ShortestPathState<P, M>>,
 	neighboursFunction: (P) -> Sequence<ShortestPathMove<P, M>>,
+	heuristic: (P) -> Int,
 	collectAllResults: Boolean,
 	maxLength: Int
 ): List<ShortestPathState<P, M>> {
-	if (endFunction.invoke(start)) return listOf(ShortestPathState(null, null, start, 0))
+	val startH = heuristic(start)
+	if (startH > maxLength) return emptyList()
+	if (endFunction(start)) return listOf(ShortestPathState(null, null, start, 0, 0))
 
-	val bestMap = mutableMapOf(Pair(start, 0))
+	val bestMap = HashMap<P, Int>()
+	bestMap[start] = 0
 	val result = mutableListOf<ShortestPathState<P, M>>()
-	pointsToVisit.add(ShortestPathState(null, null, start, 0))
+	var currentResultCost = LARGE_VALUE
 
-	fun getCurrentResultCost() = result.firstOrNull()?.cost ?: LARGE_VALUE
+	pointsToVisit.add(ShortestPathState(null, null, start, 0, startH))
 
-	while (!pointsToVisit.isEmpty()) {
+	while (pointsToVisit.isNotEmpty()) {
 		val current = pointsToVisit.remove()
-		val (_, _, currentPoint, currentCost) = current
+		(val state, val cost, val estimatedTotalCost) = current
 
-		if (currentCost >= getCurrentResultCost()) continue
+		// Skip stale queue entries or paths that can no longer beat the best found goal
+		if (cost > (bestMap[state] ?: LARGE_VALUE)) continue
+		if (estimatedTotalCost > maxLength) continue
+		if (if (collectAllResults) estimatedTotalCost > currentResultCost else estimatedTotalCost >= currentResultCost) continue
 
-		neighboursFunction.invoke(currentPoint).forEach { (point, move, cost) ->
-			val currentBest = bestMap.getOrDefault(point, LARGE_VALUE)
-			val newCost = currentCost + cost
-			val currentResultCost = getCurrentResultCost()
-
-			if (newCost <= maxLength &&
-				((newCost < currentBest) || (collectAllResults && newCost == currentBest)) &&
-				((newCost < currentResultCost) || (collectAllResults && newCost == currentResultCost))
-			) {
-				bestMap[point] = newCost
-				val newState = ShortestPathState(current, move, point, newCost)
-				pointsToVisit.add(newState)
-				if (endFunction.invoke(point)) {
-					if (newCost < currentResultCost) {
-						result.clear()
-						result += newState
-					} else {
-						if (collectAllResults) result += newState
-					}
-					pointsToVisit.removeIf { it.cost >= newCost }
-				}
+		// Goal check on POP guarantees optimality for Dijkstra / A* with admissible heuristics
+		if (endFunction(state)) {
+			if (cost < currentResultCost) {
+				result.clear()
+				currentResultCost = cost
 			}
+			result += current
+			if (!collectAllResults) return result
+			continue
+		}
+
+		for ((val nextState, val move, val nextCost = cost) in neighboursFunction(state)) {
+			val newCost = cost + nextCost
+			if (newCost > maxLength) continue
+
+			val currentBest = bestMap[nextState] ?: LARGE_VALUE
+			val isImprovement = newCost < currentBest || (collectAllResults && newCost == currentBest)
+			if (!isImprovement) continue
+
+			val h = heuristic(nextState)
+			if (h >= LARGE_VALUE) continue // Dead-end pruning
+			val newEstimatedTotal = newCost + h
+			if (newEstimatedTotal > maxLength) continue
+			if (if (collectAllResults) newEstimatedTotal > currentResultCost else newEstimatedTotal >= currentResultCost) continue
+
+			bestMap[nextState] = newCost
+			pointsToVisit.add(ShortestPathState(current, move, nextState, newCost, newEstimatedTotal))
 		}
 	}
 
@@ -113,8 +122,13 @@ private fun <P, M> findShortestPaths(
 
 data class ShortestPathMove<P, M>(val nextState: P, val move: M, val cost: Int)
 
-data class ShortestPathState<P, M>(val previous: ShortestPathState<P, M>?, val move: M?, val state: P, val cost: Int) {
-
+data class ShortestPathState<P, M>(
+	val previous: ShortestPathState<P, M>?,
+	val move: M?,
+	val state: P,
+	val cost: Int,
+	val estimatedTotalCost: Int = cost
+) {
 	fun getStates(): Sequence<P> {
 		return getStatesWithCost().map { it.first }
 	}
@@ -141,7 +155,7 @@ data class ShortestPathState<P, M>(val previous: ShortestPathState<P, M>?, val m
 	}
 
 	override fun toString(): String {
-		val str = "${state} ($cost)"
+		val str = "$state ($cost)"
 		if (previous == null) return str
 		return "$previous -> $str"
 	}
