@@ -1,4 +1,4 @@
-package eu.janvdb.aoc2025.day08
+package eu.janvdb.aoc2026.day08
 
 // Test
 //const val SEED = "abcde"

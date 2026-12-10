@@ -1,4 +1,4 @@
-package eu.janvdb.aoc2025.day07
+package eu.janvdb.aoc2026.day07
 
 import eu.janvdb.aocutil.kotlin.Equation
 import eu.janvdb.aocutil.kotlin.FractionalNumber

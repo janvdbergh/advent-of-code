@@ -1,4 +1,4 @@
-package eu.janvdb.aoc2025.day05
+package eu.janvdb.aoc2026.day05
 
 import java.util.*
 

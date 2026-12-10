@@ -1,4 +1,4 @@
-package eu.janvdb.aoc2025.day01
+package eu.janvdb.aoc2026.day01
 
 import eu.janvdb.aocutil.kotlin.readLines
 
