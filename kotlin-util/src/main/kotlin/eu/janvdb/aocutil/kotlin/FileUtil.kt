@@ -37,7 +37,7 @@ private fun groupLines(lines: List<String>): List<List<String>> {
 		if (it.isBlank() && subLines.isNotEmpty()) {
 			result.add(subLines)
 			subLines = mutableListOf()
-		} else {
+		} else if (it.isNotBlank()) {
 			subLines.add(it)
 		}
 	}

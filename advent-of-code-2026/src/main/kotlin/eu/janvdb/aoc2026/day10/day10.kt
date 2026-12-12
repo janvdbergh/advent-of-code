@@ -1,12 +1,7 @@
 package eu.janvdb.aoc2026.day10
 
-import eu.janvdb.aocutil.kotlin.CellIndex
-import eu.janvdb.aocutil.kotlin.Matrix
-import eu.janvdb.aocutil.kotlin.MutableMatrix
-import eu.janvdb.aocutil.kotlin.ShortestPathMove
-import eu.janvdb.aocutil.kotlin.findShortestPath
+import eu.janvdb.aocutil.kotlin.*
 import eu.janvdb.aocutil.kotlin.point2d.Direction
-import eu.janvdb.aocutil.kotlin.readGroupedLines
 
 //const val FILENAME = "input10-test.txt"
 const val FILENAME = "input10.txt"
@@ -24,7 +19,7 @@ fun main() {
 }
 
 data class Puzzle(val matrix: Matrix<Boolean>, val robots: List<CellIndex>, val shelters: Set<CellIndex>) {
-    fun solve1(): Int {
+    fun solve1(): Long {
         fun nextStates(state: CellIndex): Sequence<ShortestPathMove<CellIndex, Any?>> {
             return Direction.entries.asSequence()
                 .map { state.move(it) }
@@ -34,14 +29,14 @@ data class Puzzle(val matrix: Matrix<Boolean>, val robots: List<CellIndex>, val 
 
         fun isEndState(state: CellIndex) = shelters.contains(state)
 
-        fun solveOneRobot(start: CellIndex): Int {
+        fun solveOneRobot(start: CellIndex): Long {
             return findShortestPath(start, ::isEndState, ::nextStates)!!.cost
         }
 
         return robots.sumOf { solveOneRobot(it) }
     }
 
-    fun solve2(): Int {
+    fun solve2(): Long {
         // 1. Precompute exact distance from every reachable cell to the nearest shelter (multi-source BFS)
         fun calculateDistancesToNearestShelter(): MutableMatrix<Int> {
             val distToShelter = MutableMatrix.of(matrix.width, matrix.height, Int.MAX_VALUE / 2)
@@ -80,7 +75,7 @@ data class Puzzle(val matrix: Matrix<Boolean>, val robots: List<CellIndex>, val 
 
         fun isEndState(state: List<CellIndex>) = state.all { shelters.contains(it) }
 
-        fun heuristic(state: List<CellIndex>): Int = state.maxOf { distancesToShelter[it] }
+        fun heuristic(state: List<CellIndex>): Long = state.maxOf { distancesToShelter[it] }.toLong()
 
         val result = findShortestPath(
             start = robots,
