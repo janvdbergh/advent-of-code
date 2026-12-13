@@ -4,8 +4,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 data class SimpleRange(val start: Long, val endInclusive: Long) : Comparable<SimpleRange> {
-	fun length() = endInclusive - start + 1
-	fun includes(value: Long) = start <= value && value <= endInclusive
+	fun length() = if (isEmpty()) 0 else endInclusive - start + 1
+	fun includes(value: Long) = value in start..endInclusive
 
 	fun overlapsWith(other: SimpleRange): Boolean {
 		if (endInclusive < other.start) return false
@@ -55,6 +55,12 @@ data class SimpleRange(val start: Long, val endInclusive: Long) : Comparable<Sim
 	fun isEmpty(): Boolean {
 		return endInclusive < start
 	}
+
+	fun isNotEmpty(): Boolean {
+		return start <= endInclusive
+	}
+
+	override fun toString() = "$start..$endInclusive"
 
 	override fun compareTo(other: SimpleRange): Int {
 		if (start < other.start) return -1
