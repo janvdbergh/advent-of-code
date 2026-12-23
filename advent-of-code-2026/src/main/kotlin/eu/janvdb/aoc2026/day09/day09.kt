@@ -4,10 +4,10 @@ import eu.janvdb.aocutil.kotlin.Color
 import eu.janvdb.aocutil.kotlin.printColor
 import eu.janvdb.aocutil.kotlin.readLines
 import java.util.*
+import kotlin.math.abs
 
 //const val FILENAME = "input09-test.txt"
-//const val FILENAME = "input09.txt"
-const val FILENAME = "input09-completed2.txt"
+const val FILENAME = "input09.txt"
 
 data class RowCol(val row: Int, val col: Int) {
 	fun up() = RowCol(row - 1, col)
@@ -15,6 +15,7 @@ data class RowCol(val row: Int, val col: Int) {
 	fun left() = RowCol(row, col - 1)
 	fun right() = RowCol(row, col + 1)
 	fun neighbours() = sequenceOf(up(), right(), down(), left())
+	fun manhattanDistanceTo(other: RowCol) = abs(other.row - row) + abs(other.col - col)
 }
 
 enum class Symbol(
@@ -39,7 +40,7 @@ enum class Symbol(
 	}
 }
 
-data class Wire(val points: Set<RowCol>)
+data class Wire(val start: RowCol, val end: RowCol, val points: Set<RowCol>)
 
 class SymbolMatrix(val width: Int, val height: Int, val symbols: Array<Symbol?>) {
 	fun print() {
@@ -61,8 +62,8 @@ class SymbolMatrix(val width: Int, val height: Int, val symbols: Array<Symbol?>)
 		println("${indices().count { get(it) == null }} damaged cells")
 	}
 
-	fun complete(pointsToCheck: List<RowCol> = indices().toList()) {
-		val toDo = LinkedList(pointsToCheck)
+	fun complete() {
+		val toDo = LinkedList(indices().toList())
 
 		while (toDo.isNotEmpty()) {
 			val rowCol = toDo.removeFirst()
@@ -73,6 +74,38 @@ class SymbolMatrix(val width: Int, val height: Int, val symbols: Array<Symbol?>)
 					toDo += rowCol.neighbours()
 				}
 			}
+		}
+	}
+
+	fun linkAll() {
+		fun completePoint(wire: Wire, point: RowCol, other: RowCol, symbols: List<Symbol>) {
+			val matchingSymbols = symbols.filter { symbol ->
+				this.nextPoints(point, symbol)
+					.any { it !in wire.points && other.manhattanDistanceTo(it) >= 2 }
+			}
+			if (matchingSymbols.size == 1) set(point, matchingSymbols.first())
+		}
+
+		fun completeWire(wire: Wire) {
+			sequenceOf(Pair(wire.start, wire.end), Pair(wire.end, wire.start))
+				.map { (val first, val second) -> Triple(first, second, getPossibleSymbols(first)) }
+				.filter { it.third.size == 2 }
+				.forEach { (val first, val second, val third) -> completePoint(wire, first, second, third) }
+		}
+
+		while (true) {
+			val wires = findWires()
+			if (wires.size == 1) break
+
+			val wiresToComplete = wires
+				.filter { (val start, val end) -> start.manhattanDistanceTo(end) == 1 }
+
+			if (wiresToComplete.isEmpty()) return
+			wiresToComplete.forEach { completeWire(it) }
+
+			complete()
+
+			print()
 		}
 	}
 
@@ -116,9 +149,12 @@ class SymbolMatrix(val width: Int, val height: Int, val symbols: Array<Symbol?>)
 			return sequence {
 				var previous = p1
 				var current = p2
+
+				yield(current)
+
 				while (get(current) != null) {
 					if (!remainingPoints.contains(current)) {
-						println("Closed loop detected")
+						// Closed loop
 						break
 					}
 
@@ -140,10 +176,15 @@ class SymbolMatrix(val width: Int, val height: Int, val symbols: Array<Symbol?>)
 
 			if (get(current) != null) {
 				val nextPoints = nextPoints(current)!!.toList()
-				val startPoints = followWire(current, nextPoints[0])
-				val endPoints = followWire(current, nextPoints[1])
+				val startPoints = followWire(current, nextPoints[0]).toList()
+				val endPoints = followWire(current, nextPoints[1]).toList()
 
-				wires.add(Wire((startPoints + endPoints + nextPoints + current).toSet()))
+				wires.add(Wire(startPoints.last(), endPoints.last(), buildSet {
+					addAll(startPoints)
+					addAll(endPoints)
+					addAll(nextPoints)
+					add(current)
+				}))
 			}
 		}
 		return wires
@@ -151,6 +192,10 @@ class SymbolMatrix(val width: Int, val height: Int, val symbols: Array<Symbol?>)
 
 	private fun nextPoints(current: RowCol): Sequence<RowCol>? {
 		val symbol = get(current) ?: return null
+		return nextPoints(current, symbol)
+	}
+
+	private fun nextPoints(current: RowCol, symbol: Symbol): Sequence<RowCol> {
 		[val row, val col] = current
 		return sequence {
 			if (symbol.hasUp) yield(RowCol(row - 1, col))
@@ -184,8 +229,13 @@ class SymbolMatrix(val width: Int, val height: Int, val symbols: Array<Symbol?>)
 
 fun main() {
 	val puzzle = SymbolMatrix.parse(readLines(2026, FILENAME))
+	puzzle.print()
+
 	puzzle.complete()
 	puzzle.print()
-	println(puzzle.score())
+	println("Part 1: ${puzzle.score()}")
+
+	puzzle.linkAll()
+	println("Part 2: ${puzzle.score()}")
 }
 
